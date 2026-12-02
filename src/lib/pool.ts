@@ -24,6 +24,11 @@ const MAX_MS = 25_000;
 const ROLLING_DECEL = 0.00018;
 const BALL_RESTITUTION = 0.95;
 const CUSHION_RESTITUTION = 0.78;
+// Gap minus twice the wobble stays positive, so jittered rack balls never start overlapping.
+const RACK_GAP = 0.5;
+const RACK_WOBBLE = 0.24;
+const ANGLE_NOISE = (0.12 * Math.PI) / 180;
+const POWER_NOISE = 0.02;
 
 export type Ball = { id: number; x: number; y: number; vx: number; vy: number; pocketed: boolean };
 export type Shot = { angle: number; power: number };
@@ -61,7 +66,7 @@ export function rack(random: () => number = Math.random): Ball[] {
   const corner1 = (backLeft ? solids : stripes).pop()!;
   const corner2 = (backLeft ? stripes : solids).pop()!;
   const rest = shuffle([...solids, ...stripes], random);
-  const gap = 0.02;
+  const gap = RACK_GAP;
   const dx = (BALL_R * 2 + gap) * Math.cos(Math.PI / 6);
   const balls: Ball[] = [{ id: 0, x: HEAD_SPOT.x, y: HEAD_SPOT.y, vx: 0, vy: 0, pocketed: false }];
   for (let row = 0; row < 5; row++) {
@@ -71,10 +76,12 @@ export function rack(random: () => number = Math.random): Ball[] {
       else if (row === 4 && j === 0) id = corner1;
       else if (row === 4 && j === 4) id = corner2;
       else id = rest.pop()!;
+      const wobble = Math.sqrt(random()) * RACK_WOBBLE;
+      const dir = random() * Math.PI * 2;
       balls.push({
         id,
-        x: FOOT_SPOT.x + row * dx,
-        y: FOOT_SPOT.y + (j - row / 2) * (BALL_R * 2 + gap),
+        x: FOOT_SPOT.x + row * dx + Math.cos(dir) * wobble,
+        y: FOOT_SPOT.y + (j - row / 2) * (BALL_R * 2 + gap) + Math.sin(dir) * wobble,
         vx: 0,
         vy: 0,
         pocketed: false,
@@ -82,6 +89,18 @@ export function rack(random: () => number = Math.random): Ball[] {
     }
   }
   return balls;
+}
+
+function gaussian(random: () => number): number {
+  return Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+}
+
+export function wobbleShot(shot: Shot, random: () => number = Math.random): Shot {
+  const power = shot.power * (1 + gaussian(random) * POWER_NOISE);
+  return {
+    angle: shot.angle + gaussian(random) * ANGLE_NOISE * shot.power,
+    power: Math.max(0.05, Math.min(1, power)),
+  };
 }
 
 export function isFree(balls: readonly Ball[], x: number, y: number, ignore: number): boolean {

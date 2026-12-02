@@ -10,7 +10,7 @@ import { field, type FormState } from "@/lib/form";
 import { getRules } from "@/lib/rules";
 import { pushToUsers } from "@/lib/push";
 import { gameClosed } from "@/lib/modules";
-import { isFree, rack, simulate, type Ball, type Frame, type ShotEvent } from "@/lib/pool";
+import { isFree, rack, simulate, wobbleShot, type Ball, type Frame, type ShotEvent } from "@/lib/pool";
 import { initialState, judge, type PoolState } from "@/lib/pool-rules";
 import { getPoolGame, poolPrize, type LastShot } from "@/lib/pool-games";
 
@@ -169,7 +169,7 @@ export async function shootPool(
   }
   const seat = state.turn;
   const players = [game.challenger_id, game.opponent_id];
-  const result = simulate(balls, shot, SHOT_FRAME_MS);
+  const result = simulate(balls, wobbleShot(shot), SHOT_FRAME_MS);
   const verdict = judge({ ...state, balls }, result);
   const next = verdict.state;
   const winnerId = next.winner === null ? null : players[next.winner];

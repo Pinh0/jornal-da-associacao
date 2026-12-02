@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BALL_R, CORNER_JAW, CORNER_RECEDE, FRAME_MS, HEAD_SPOT, POCKETS, TABLE, aimGuide, canPlaceCue, isStripe, rack, simulate, type Ball, type Frame, type ShotEvent, type ShotResult } from "@/lib/pool";
+import { BALL_R, CORNER_JAW, CORNER_RECEDE, FRAME_MS, HEAD_SPOT, POCKETS, TABLE, aimGuide, canPlaceCue, isStripe, rack, simulate, wobbleShot, type Ball, type Frame, type ShotEvent, type ShotResult } from "@/lib/pool";
 import { sons } from "@/lib/sons";
 import { shootPool } from "./actions";
 
@@ -421,7 +421,7 @@ export function PoolTable({ match }: { match?: MatchProps }) {
     sons.cue(power);
     setPhase("rolling");
     if (!match) {
-      const result = simulate(balls.current, { angle, power });
+      const result = simulate(balls.current, wobbleShot({ angle, power }));
       setShots((n) => n + 1);
       animate({ frameMs: FRAME_MS, frames: result.frames, events: result.events }, () => {
         balls.current = result.balls;
